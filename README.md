@@ -5,7 +5,8 @@
 
 # CANHIVE
 
-**Virtual CAN and CAN FD buses for Windows, with a bus analyzer and a command line tool.**
+**Virtual CAN and CAN FD buses for Windows, the driver of the CANHIVE USB CAN FD board, a bus
+analyzer and a command line tool.**
 
 Create virtual CAN networks on your PC and connect your tools to them as if they were real
 interfaces: BusMaster, python-can, your own C/C++, C#, Python or Rust programs, and anything that
@@ -13,6 +14,16 @@ speaks TCP. Bridge real PEAK, Kvaser and Vector interfaces into the same bus, an
 sees the real network.
 
 **[Download the latest version](https://github.com/RahulP5/canhive-releases/releases/latest)**
+
+Every release has two setups. Both are free to download and use:
+
+| Setup | Contains | For |
+|---|---|---|
+| `CANHIVE_<version>_x64-setup.exe` | Driver, command line **and the CANHIVE app** (analyzer, DBC signals, plots, send panel, logging) | Working with buses on screen |
+| `CANHIVE_Driver_<version>_x64-setup.exe` | Driver and command line only (about 1.6 MB) | The CANHIVE board, virtual ports and python-can in your own programs, BusMaster |
+
+The full setup contains the driver: install one of them, not both. Installing the full setup
+over the driver setup replaces it, and your settings are kept.
 
 This repository holds CANHIVE's installers and release notes. CANHIVE is proprietary software,
 free to download and use under its [licence agreement](EULA.txt); its source code is not public.
@@ -32,7 +43,7 @@ free to download and use under its [licence agreement](EULA.txt); its source cod
 | Tool | How |
 |---|---|
 | BusMaster | Driver **VScom CAN-API**, device `127.0.0.1:2001` (one TCP port per CANHIVE port) |
-| python-can | `interface="canhive"` (plugin included), or the built-in `slcan` and `socketcand` interfaces |
+| python-can | `pip install python-can-canhive`, then `interface="canhive"`; or the built-in `slcan` and `socketcand` interfaces |
 | C / C++ | `canhive.h` and `canhive.lib`: a SocketCAN-style C API |
 | C#, Rust, Java, Go, LabVIEW, MATLAB, … | `canhive.dll` through the language's C interface |
 | Any language with sockets | SLCAN over TCP, or socketcand (`127.0.0.1:29536`) |
@@ -40,7 +51,23 @@ free to download and use under its [licence agreement](EULA.txt); its source cod
 The installer includes samples for C, C++, C#, Python, Rust, Node.js and PowerShell. The app's
 **SDK & samples** page shows them filled in with your PC's own paths and ports.
 
-**Real hardware**
+**The CANHIVE USB CAN FD board**
+- Two CAN FD channels. Plug the board in and its channels appear as ports **`can0`** and
+  **`can1`**, without any setup. A board keeps its port names after replugging (they are tied to
+  its serial number); a second board gets `can2` and `can3`.
+- The first program that opens a channel sets its bit rate, on the real bus too.
+- Uses Windows' own USB driver: nothing extra to install, no driver signing.
+- Several programs can use one channel at the same time.
+
+```python
+import can   # pip install python-can-canhive
+
+bus = can.Bus(interface="canhive", channel="can0", bitrate=500000)   # like interface="pcan"
+bus.send(can.Message(arbitration_id=0x123, is_extended_id=False, data=[0x11, 0x22, 0x33, 0x44]))
+print(bus.recv(timeout=1.0))
+```
+
+**Other manufacturers' hardware**
 - Bridge **PEAK (PCAN-Basic)**, **Kvaser (CANlib)** and **Vector (XL Driver Library)**
   interfaces into a virtual bus through their vendors' installed drivers.
 - Several programs can use one physical interface at the same time.
@@ -60,7 +87,7 @@ The installer includes samples for C, C++, C#, Python, Rust, Node.js and PowerSh
 
 **Command line: `canhive-cli`**
 
-Installed with the app and added to the system PATH. Text output, or one JSON object per line
+Installed by both setups and added to the system PATH. Text output, or one JSON object per line
 with `--json` for scripts, CI and AI agents.
 
 ```powershell
@@ -80,21 +107,45 @@ Exit codes: 0 done, 1 failed, 2 wrong arguments, 3 hub not running.
    [latest release](https://github.com/RahulP5/canhive-releases/releases/latest).
 2. Run it. It asks for administrator rights because it installs the CANHIVE Hub service and
    `canhive.dll` in the Windows system folders.
-3. Open CANHIVE from the Start menu. A 500 kbit/s bus with two ports, `vcan0` and `vcan1`, is
-   ready to use.
+3. Full setup: open CANHIVE from the Start menu. A 500 kbit/s bus with two ports, `vcan0` and
+   `vcan1`, is ready to use. Driver setup: the same bus and ports are ready; open a new terminal
+   and run `canhive-cli status`.
+
+### Without the app: virtual ports from the command line
+
+The two virtual ports work as a bus with two nodes: what one sends, the other receives. Use them
+from any program, as you would use the board's `can0` and `can1`.
+
+```powershell
+canhive-cli bitrate vcan0 500k          # 500k/2M for CAN FD
+canhive-cli send vcan0 123#11223344
+canhive-cli dump vcan1
+```
+
+To add ports or buses, save the settings, edit them and load them back:
+
+```powershell
+canhive-cli config > canhive.json
+notepad canhive.json
+canhive-cli config --load canhive.json
+```
+
+A port needs a unique `name`, the `id` of its bus and a free `tcp_port`, for example
+`{ "name": "vcan2", "bus": "bus1", "enabled": true, "tcp_port": 2005, "hardware": null }`.
+Ports on the same bus see each other's frames.
 
 The installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your
 PC". Choose **More info → Run anyway**. Each release lists the installer's SHA-256 checksum so
 you can check the file:
 
 ```powershell
-Get-FileHash .\CANHIVE_0.3.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\CANHIVE_0.4.0_x64-setup.exe -Algorithm SHA256
 ```
 
 To uninstall, use **Settings → Apps → Installed apps → CANHIVE**.
 
-**Requirements:** Windows 10 or 11, 64-bit. Microsoft Edge WebView2, which Windows 11 includes
-(on Windows 10 the installer downloads it when missing). For real interfaces: the vendor's driver (PEAK PCAN-Basic,
+**Requirements:** Windows 10 or 11, 64-bit. For the app, Microsoft Edge WebView2, which Windows 11
+includes (on Windows 10 the installer downloads it when missing). For real interfaces: the vendor's driver (PEAK PCAN-Basic,
 Kvaser CANlib or Vector XL Driver Library).
 
 **Upgrading:** run the new installer over the old version. Your buses and ports are kept. An
@@ -118,7 +169,9 @@ this repository does not take pull requests or other contributions.
 
 CANHIVE is © 2026 Rahul Pachpind, India. All rights reserved. It is licensed under the
 [CANHIVE End-User Licence Agreement](EULA.txt). The open-source components it uses are listed
-with their licences in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+with their licences in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The Python package
+[python-can-canhive](https://pypi.org/project/python-can-canhive/) is separately licensed under
+the MIT licence.
 
 PCAN (PEAK-System Technik GmbH), Kvaser (Kvaser AB), Vector (Vector Informatik GmbH), VScom
 (Vision Systems GmbH), BUSMASTER and all other product names are trademarks of their respective

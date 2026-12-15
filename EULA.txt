@@ -16,8 +16,8 @@ service, the desktop application, canhive.dll, the SDK, the documentation, and a
 we provide.
 
 "SDK" means the parts of the Software intended for building your own programs: the header
-file canhive.h, the import libraries canhive.lib, the sample code in the "sdk" folder and
-shown in the application, and the Python package python-can-canhive.
+file canhive.h, the import libraries canhive.lib, and the sample code in the "sdk" folder and
+shown in the application.
 
 "Your Programs" means software you write that uses the Software through the SDK, through
 canhive.dll, or through the network protocols the Software provides.
@@ -48,7 +48,7 @@ include them, modified or unmodified, in source or object form, in Your Programs
 3.3 You may distribute Your Programs, including the parts of the SDK they contain under
 section 3.2, to third parties, provided that:
   (a) you do not distribute canhive.dll, the Hub, the desktop application, the installer or
-      any other part of the Software except as allowed in section 3.2 and 3.4; anyone who
+      any other part of the Software except as allowed in section 3.2; anyone who
       runs Your Programs with CANHIVE must obtain CANHIVE under this Agreement;
   (b) source-code copies of the sample code keep the copyright notice at their top;
   (c) you do not use our name or trademarks to endorse or promote Your Programs without our
@@ -56,9 +56,9 @@ section 3.2, to third parties, provided that:
   (d) your licence terms for Your Programs are no less protective of the SDK than this
       Agreement.
 
-3.4 You may install the Python package python-can-canhive in any Python environment on
-computers on which the Software is licensed, and you may name it as a dependency of Your
-Programs.
+3.4 The Python package python-can-canhive is not part of the Software. It is published
+separately under the MIT licence, whose terms come with the package. That licence covers only
+the package; it grants no rights to the Software, which the package needs in order to work.
 
 3.5 The network interfaces of the Software use openly documented protocols (SLCAN over
 TCP and socketcand). Programs that only speak these protocols over a network connection

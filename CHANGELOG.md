@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.4.0 (2026-12-15)
+
+### CANHIVE USB CAN FD board
+- CANHIVE drives its own **USB CAN FD board** with two channels, through Windows' own USB driver
+  (WinUSB): nothing extra to install.
+- A board that is plugged in gets a port and a bus per channel, **`can0`** and **`can1`**, without
+  any setup. A board keeps its names after replugging (they are tied to its serial number); a
+  second board gets `can2` and `can3`.
+- The first program that opens a board's port sets the bit rate, on the real bus too (new bit-rate
+  policy *follow*). A program that asks for another rate while the port is in use is told the rate
+  in use.
+- A board that was unplugged comes back by itself; a channel restarts after a bus-off. Lost frames
+  are counted. Tested with 2.6 million frames without loss.
+- The **Hardware** page shows the board, and every page names what is wrong with an interface
+  (not connected, in use, bus-off, bus errors, frames lost).
+
+### Driver-only setup
+- New **`CANHIVE_Driver_<version>_x64-setup.exe`** (about 1.6 MB): the hub service, `canhive.dll`
+  and `canhive-cli`, without the app. For the board, virtual ports, python-can and BusMaster in
+  your own programs. The full setup replaces it when installed over it; settings are kept.
+
+### Python: python-can-canhive on PyPI
+- The python-can plugin is published on PyPI: `pip install python-can-canhive`, then
+  `can.Bus(interface="canhive", channel="can0", bitrate=500000)`, as with PEAK's interface.
+- `bitrate` and `data_bitrate` set the rate of a board's port.
+- The plugin is now licensed under the **MIT licence**; the EULA no longer counts it as part of
+  CANHIVE.
+
+### Command line
+- New commands: `hardware` (interfaces and their problems), `bitrate` (bit rate of a bus and of
+  the hardware on it, e.g. `canhive-cli bitrate can0 500k/2M`) and `config` (print the settings
+  as JSON, or load them from a file, e.g. to add virtual ports).
+
+### C API (canhive.dll)
+- `canhive_open_bitrate()` opens a port with a bit rate.
+- `canhive_list_hardware()` lists the ports bound to real interfaces and whether they are online.
+
+### Other changes
+- Frames that a program sends right before it closes still go out.
+- Frames that cannot get on the bus for 1 s because of bus errors are dropped and counted, instead
+  of being sent much later.
+
 ## 0.3.0 (2026-11-15)
 
 ### Analyzer
